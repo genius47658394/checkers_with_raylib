@@ -9,8 +9,6 @@ create_texture_path(dark_cell);
 create_texture_path(light_cell);
 create_texture_path(green_cell);
 
-// Color hint = {255, 255, 0, 0}; TODO: create hint on click
-
 const int screen_width = 800;
 const int screen_height = 800;
 
@@ -85,7 +83,7 @@ int main(void) {
                 board[mouse_y][mouse_x].cell_texture = &green_cell;
                 board[(int) last_mouse_pos.y / 100][(int) last_mouse_pos.x / 100].cell_texture = last_texture;
                 last_texture = dop_last_texture;
-                last_mouse_pos = mouse_pos;
+                last_mouse_pos = mouse_pos; // TODO: fix double green cell
             }
         }
 
