@@ -7,6 +7,7 @@ create_texture_path(black_checker);
 create_texture_path(white_checker);
 create_texture_path(dark_cell);
 create_texture_path(light_cell);
+create_texture_path(green_cell);
 
 // Color hint = {255, 255, 0, 0}; TODO: create hint on click
 
@@ -38,6 +39,7 @@ int main(void) {
     Texture2D white_checker = LoadTexture(path_to_white_checker);
     Texture2D dark_cell = LoadTexture(path_to_dark_cell);
     Texture2D light_cell = LoadTexture(path_to_light_cell);
+    Texture2D green_cell = LoadTexture(path_to_green_cell);
 
     Cell board[screen_height / CELL_WIDTH][screen_width / CELL_WIDTH];
 
@@ -62,8 +64,30 @@ int main(void) {
         }
     }
 
+    Vector2 last_mouse_pos = {-1, -1};
+    Texture2D* last_texture = NULL;
+
     while (!WindowShouldClose()) {
         BeginTextureMode(render);
+
+        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+            Vector2 mouse_pos = GetMousePosition();
+
+            int mouse_x = (int) mouse_pos.x / 100;
+            int mouse_y = (int) mouse_pos.y / 100;
+
+            if (last_mouse_pos.x == -1 && last_mouse_pos.y == -1 && last_texture == NULL) {
+                last_texture = board[mouse_y][mouse_x].cell_texture;
+                board[mouse_y][mouse_x].cell_texture = &green_cell;
+                last_mouse_pos = mouse_pos;
+            } else {
+                Texture2D* dop_last_texture = board[mouse_y][mouse_x].cell_texture;
+                board[mouse_y][mouse_x].cell_texture = &green_cell;
+                board[(int) last_mouse_pos.y / 100][(int) last_mouse_pos.x / 100].cell_texture = last_texture;
+                last_texture = dop_last_texture;
+                last_mouse_pos = mouse_pos;
+            }
+        }
 
         ClearBackground(WHITE);
 
