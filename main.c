@@ -1,7 +1,8 @@
 #include <stdio.h>
 #include "raylib.h"
 
-#define create_texture_path(name) const char* path_to_##name = "C:/Users/kucer/CLionProjects/checkers_with_raylib/assets/" #name ".png"
+#define create_texture_path(name) \
+    const char* path_to_##name = "C:/Users/kucer/CLionProjects/checkers_with_raylib/assets/" #name ".png"
 
 create_texture_path(black_checker);
 create_texture_path(white_checker);
@@ -41,7 +42,12 @@ void init_board(Cell board[8][8]) {
             int is_white_cell = ((x % 2 == 0) && (y % 2 == 0)) || ((x % 2 != 0) && (y % 2 != 0));
 
             board[y][x] = (Cell) {
-                .rect = (Rectangle) {.x = x * CELL_WIDTH, .y = y * CELL_WIDTH, .width = CELL_WIDTH, .height = CELL_WIDTH},
+                .rect = (Rectangle) {
+                    .x = (float) x * CELL_WIDTH,
+                    .y = (float) y * CELL_WIDTH,
+                    .width = CELL_WIDTH,
+                    .height = CELL_WIDTH
+                },
                 .cell_color = is_white_cell ? LIGHT : DARK,
                 .checker = NO_CHECKER,
                 .is_selected = 0
@@ -68,8 +74,8 @@ void draw_board(Cell board[8][8], Texture2D cell_textures[3], Texture2D checker_
             Texture2D* cell_texture = &cell_textures[cell.cell_color];
 
             DrawTexturePro(*cell_texture,
-                    (Rectangle) {0, 0, cell_texture->width, cell_texture->height},
-                    (Rectangle) {x, y, CELL_WIDTH, CELL_WIDTH},
+                    (Rectangle) {0, 0, (float) cell_texture->width, (float) cell_texture->height},
+                    (Rectangle) {(float) x, (float) y, CELL_WIDTH, CELL_WIDTH},
                         (Vector2) {0, 0},
                         0.0f,
                         WHITE);
@@ -78,14 +84,24 @@ void draw_board(Cell board[8][8], Texture2D cell_textures[3], Texture2D checker_
                 Texture2D* checker_texture = &checker_textures[cell.checker];
 
                 DrawTexturePro(*checker_texture,
-                (Rectangle) {0, 0, checker_texture->width, checker_texture->height},
-                (Rectangle) {x, y, CELL_WIDTH, CELL_WIDTH},
+                (Rectangle) {0, 0, (float) checker_texture->width, (float) checker_texture->height},
+                (Rectangle) {(float) x, (float) y, CELL_WIDTH, CELL_WIDTH},
                     (Vector2) {0, 0},
                     0.0f,
                     WHITE);
             }
         }
     }
+}
+
+// checking is chosen checker can go to move cell
+int is_valid_move(Cell* chosen_cell, Cell* move_cell) {
+    return 0;
+}
+
+// checking is chosen checker can capture on this cell
+int is_valid_capture(Cell* cell, Cell* move_cell) {
+    return 0;
 }
 
 int main(void) {
@@ -108,7 +124,9 @@ int main(void) {
 
     init_board(board);
 
+    Cell* chosen_checker_cell = NULL;
     Cell* last_chosen_cell = NULL;
+    Cell* move_cell = NULL;
 
     while (!WindowShouldClose()) {
         BeginTextureMode(render);
@@ -119,24 +137,25 @@ int main(void) {
             int mouse_x = (int) mouse_pos.x / CELL_WIDTH;
             int mouse_y = (int) mouse_pos.y / CELL_WIDTH;
 
-            int is_white_cell = ((mouse_x % 2 == 0) && (mouse_y % 2 == 0)) || ((mouse_x % 2 != 0) && (mouse_y % 2 != 0));
+            int is_white_cell =
+                ((mouse_x % 2 == 0) && (mouse_y % 2 == 0)) || ((mouse_x % 2 != 0) && (mouse_y % 2 != 0));
 
-            Cell* chosen_cell = &board[mouse_y][mouse_x];
+            chosen_checker_cell = &board[mouse_y][mouse_x];
 
-            if (!is_white_cell && chosen_cell->checker != NO_CHECKER) {
+            if (!is_white_cell && chosen_checker_cell->checker != NO_CHECKER) {
                 if (!last_chosen_cell) {
-                    chosen_cell->cell_color = GREEN_;
-                    chosen_cell->is_selected = 1;
+                    chosen_checker_cell->cell_color = GREEN_;
+                    chosen_checker_cell->is_selected = 1;
 
-                    last_chosen_cell = chosen_cell;
+                    last_chosen_cell = chosen_checker_cell;
                 } else {
                     last_chosen_cell->cell_color = DARK;
                     last_chosen_cell->is_selected = 0;
 
-                    chosen_cell->cell_color = GREEN_;
-                    chosen_cell->is_selected = 1;
+                    chosen_checker_cell->cell_color = GREEN_;
+                    chosen_checker_cell->is_selected = 1;
 
-                    last_chosen_cell = chosen_cell;
+                    last_chosen_cell = chosen_checker_cell;
                 }
             } else if (!last_chosen_cell) {
                 // idk why it works, but I think it`s Chekhov`s gun
@@ -144,6 +163,22 @@ int main(void) {
                 last_chosen_cell->cell_color = DARK;
                 last_chosen_cell->is_selected = 0;
                 last_chosen_cell = NULL;
+            }
+
+            if (chosen_checker_cell->checker == NO_CHECKER) {
+                move_cell = chosen_checker_cell;
+                chosen_checker_cell = last_chosen_cell;
+                last_chosen_cell = NULL;
+            }
+        }
+
+        int is_white_move = 1;
+
+        if (move_cell) {
+            if (is_valid_move(chosen_checker_cell, move_cell)) {
+                printf("%f", (float) is_white_move);
+            } else if (is_valid_capture(chosen_checker_cell, move_cell)) {
+
             }
         }
 
