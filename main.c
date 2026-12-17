@@ -17,15 +17,22 @@ const int screen_height = 800;
 #define CELL_WIDTH 100
 
 typedef enum {
-    NO_CHECKER = 0,
-    WHITE_CHECKER = 1,
-    BLACK_CHECKER = 2,
+    LIGHT = 0,
+    DARK = 1,
+    GREEN_ = 2,
+} CellColor;
+
+typedef enum {
+    WHITE_CHECKER = 0,
+    BLACK_CHECKER = 1,
+    NO_CHECKER = 2,
 } Checker;
 
 typedef struct {
     Rectangle rect;
-    Texture2D* cell_texture;
+    CellColor cell_color;
     Checker checker;
+    int is_selected;
 } Cell;
 
 int main(void) {
@@ -41,6 +48,9 @@ int main(void) {
     Texture2D light_cell = LoadTexture(path_to_light_cell);
     Texture2D green_cell = LoadTexture(path_to_green_cell);
 
+    Texture2D cell_textures[] = {light_cell, dark_cell, green_cell};
+    Texture2D checker_textures[] = {white_checker, black_checker};
+
     Cell board[screen_height / CELL_WIDTH][screen_width / CELL_WIDTH];
 
     for (size_t y = 0; y < screen_height / CELL_WIDTH; y++) {
@@ -49,8 +59,9 @@ int main(void) {
 
             board[y][x] = (Cell) {
                 .rect = (Rectangle) {.x = x * CELL_WIDTH, .y = y * CELL_WIDTH, .width = CELL_WIDTH, .height = CELL_WIDTH},
-                .cell_texture = is_white_cell ? &light_cell : &dark_cell,
-                .checker = NO_CHECKER
+                .cell_color = is_white_cell ? LIGHT : DARK,
+                .checker = NO_CHECKER,
+                .is_selected = 0
             };
 
             Cell* cell = &board[y][x];
@@ -70,24 +81,24 @@ int main(void) {
     while (!WindowShouldClose()) {
         BeginTextureMode(render);
 
-        if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
-            Vector2 mouse_pos = GetMousePosition();
-
-            int mouse_x = (int) mouse_pos.x / 100;
-            int mouse_y = (int) mouse_pos.y / 100;
-
-            if (last_mouse_pos.x == -1 && last_mouse_pos.y == -1 && last_texture == NULL) {
-                last_texture = board[mouse_y][mouse_x].cell_texture;
-                board[mouse_y][mouse_x].cell_texture = &green_cell;
-                last_mouse_pos = mouse_pos;
-            } else {
-                Texture2D* dop_last_texture = board[mouse_y][mouse_x].cell_texture;
-                board[mouse_y][mouse_x].cell_texture = &green_cell;
-                board[(int) last_mouse_pos.y / 100][(int) last_mouse_pos.x / 100].cell_texture = last_texture;
-                last_texture = dop_last_texture;
-                last_mouse_pos = mouse_pos;
-            }
-        }
+        // if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
+        //     Vector2 mouse_pos = GetMousePosition();
+        //
+        //     int mouse_x = (int) mouse_pos.x / 100;
+        //     int mouse_y = (int) mouse_pos.y / 100;
+        //
+        //     if (last_mouse_pos.x == -1 && last_mouse_pos.y == -1 && last_texture == NULL) {
+        //         last_texture = board[mouse_y][mouse_x].cell_color;
+        //         board[mouse_y][mouse_x].cell_color = &green_cell;
+        //         last_mouse_pos = mouse_pos;
+        //     } else {
+        //         Texture2D* dop_last_texture = board[mouse_y][mouse_x].cell_color;
+        //         board[mouse_y][mouse_x].cell_color = &green_cell;
+        //         board[(int) last_mouse_pos.y / 100][(int) last_mouse_pos.x / 100].cell_color = last_texture;
+        //         last_texture = dop_last_texture;
+        //         last_mouse_pos = mouse_pos;
+        //     }
+        // }
 
         ClearBackground(WHITE);
 
@@ -95,30 +106,24 @@ int main(void) {
             for (size_t x = 0; x < screen_width; x += CELL_WIDTH) {
                 Cell cell = board[y / CELL_WIDTH][x / CELL_WIDTH];
 
-                DrawTexturePro(*cell.cell_texture,
-                        (Rectangle) {0, 0, cell.cell_texture->width, cell.cell_texture->height},
+                Texture2D* cell_texture = &cell_textures[cell.cell_color];
+
+                DrawTexturePro(*cell_texture,
+                        (Rectangle) {0, 0, cell_texture->width, cell_texture->height},
                         (Rectangle) {x, y, CELL_WIDTH, CELL_WIDTH},
                             (Vector2) {0, 0},
                             0.0f,
                             WHITE);
 
-                switch (cell.checker) {
-                    case WHITE_CHECKER:
-                        DrawTexturePro(white_checker,
-                            (Rectangle) {0, 0, white_checker.width, white_checker.height},
-                            (Rectangle) {x, y, CELL_WIDTH, CELL_WIDTH},
-                            (Vector2) {0, 0},
-                            0.0f,
-                            WHITE); break;
-                    case BLACK_CHECKER:
-                        DrawTexturePro(black_checker,
-                            (Rectangle) {0, 0, black_checker.width, black_checker.height},
-                            (Rectangle) {x, y, CELL_WIDTH, CELL_WIDTH},
-                            (Vector2) {0, 0},
-                            0.0f,
-                            WHITE); break;
-                    case NO_CHECKER:
-                    default: ;
+                if (cell.checker != NO_CHECKER) {
+                    Texture2D* checker_texture = &checker_textures[cell.checker];
+
+                    DrawTexturePro(*checker_texture,
+                    (Rectangle) {0, 0, checker_texture->width, checker_texture->height},
+                    (Rectangle) {x, y, CELL_WIDTH, CELL_WIDTH},
+                        (Vector2) {0, 0},
+                        0.0f,
+                        WHITE);
                 }
             }
         }
