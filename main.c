@@ -88,29 +88,6 @@ void draw_board(Cell board[8][8], Texture2D cell_textures[3], Texture2D checker_
     }
 }
 
-void calculating_cell_color(Cell* cell, Cell* last_chosen_cell, int is_white_cell) {
-    if (!is_white_cell && cell->checker != NO_CHECKER) {
-        if (!last_chosen_cell) {
-            cell->cell_color = GREEN_;
-            cell->is_selected = 1;
-
-            last_chosen_cell = cell;
-        } else {
-            last_chosen_cell->cell_color = DARK;
-            last_chosen_cell->is_selected = 0;
-
-            cell->cell_color = GREEN_;
-            cell->is_selected = 1;
-
-            last_chosen_cell = cell;
-        }
-    } else {
-        last_chosen_cell->cell_color = DARK;
-        last_chosen_cell->is_selected = 0;
-        last_chosen_cell = NULL;
-    }
-}
-
 int main(void) {
     InitWindow(screen_width, screen_height, "Checkers");
 
@@ -146,7 +123,28 @@ int main(void) {
 
             Cell* chosen_cell = &board[mouse_y][mouse_x];
 
-            calculating_cell_color(chosen_cell, last_chosen_cell, is_white_cell);
+            if (!is_white_cell && chosen_cell->checker != NO_CHECKER) {
+                if (!last_chosen_cell) {
+                    chosen_cell->cell_color = GREEN_;
+                    chosen_cell->is_selected = 1;
+
+                    last_chosen_cell = chosen_cell;
+                } else {
+                    last_chosen_cell->cell_color = DARK;
+                    last_chosen_cell->is_selected = 0;
+
+                    chosen_cell->cell_color = GREEN_;
+                    chosen_cell->is_selected = 1;
+
+                    last_chosen_cell = chosen_cell;
+                }
+            } else if (!last_chosen_cell) {
+                // idk why it works, but I think it`s Chekhov`s gun
+            } else {
+                last_chosen_cell->cell_color = DARK;
+                last_chosen_cell->is_selected = 0;
+                last_chosen_cell = NULL;
+            }
         }
 
         ClearBackground(WHITE);
