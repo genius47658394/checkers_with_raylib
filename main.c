@@ -10,8 +10,6 @@ create_texture_path(dark_cell);
 create_texture_path(light_cell);
 create_texture_path(green_cell);
 
-// Color hint = {255, 255, 0, 0}; TODO: create hint on click
-
 const int screen_width = 800;
 const int screen_height = 800;
 
@@ -94,13 +92,44 @@ void draw_board(Cell board[8][8], Texture2D cell_textures[3], Texture2D checker_
     }
 }
 
+int is_rectangle_equal(Rectangle rect1, Rectangle rect2) {
+    return  rect1.x == rect2.x &&
+            rect1.y == rect2.y &&
+            rect1.width == rect2.width &&
+            rect1.height == rect2.height;
+}
+
+void validate_rectangle(Rectangle* rect) {
+    if (rect->x < 0 || rect->x > (float) screen_width) rect->x = -1;
+    if (rect->y < 0 || rect->y > (float) screen_height) rect->y = -1;
+}
+
 // checking is chosen checker can go to move cell
-int is_valid_move(Cell* chosen_cell, Cell* move_cell) {
-    return 0;
+int is_valid_move(Cell* chosen_cell, Cell* move_cell, int is_white_move) {
+    Rectangle left = {
+        .x = chosen_cell->rect.x - CELL_WIDTH,
+        .y = is_white_move ? chosen_cell->rect.y - CELL_WIDTH : chosen_cell->rect.y + CELL_WIDTH,
+        .width = CELL_WIDTH,
+        .height = CELL_WIDTH
+    };
+
+    validate_rectangle(&left);
+
+    Rectangle right = {
+        .x = chosen_cell->rect.x + CELL_WIDTH,
+        .y = is_white_move ? chosen_cell->rect.y - CELL_WIDTH : chosen_cell->rect.y + CELL_WIDTH,
+        .width = CELL_WIDTH,
+        .height = CELL_WIDTH
+    };
+
+    validate_rectangle(&right);
+
+    return is_rectangle_equal(left, move_cell->rect) ||
+        is_rectangle_equal(right, move_cell->rect);
 }
 
 // checking is chosen checker can capture on this cell
-int is_valid_capture(Cell* cell, Cell* move_cell) {
+int is_valid_capture(Cell* cell, Cell* move_cell, int is_white_move) {
     return 0;
 }
 
@@ -127,6 +156,7 @@ int main(void) {
     Cell* chosen_checker_cell = NULL;
     Cell* last_chosen_cell = NULL;
     Cell* move_cell = NULL;
+    int is_white_move = 1;
 
     while (!WindowShouldClose()) {
         BeginTextureMode(render);
@@ -156,30 +186,32 @@ int main(void) {
                     chosen_checker_cell->is_selected = 1;
 
                     last_chosen_cell = chosen_checker_cell;
-                }
-            } else if (!last_chosen_cell) {
-                // idk why it works, but I think it`s Chekhov`s gun
+                } // some problem in stupid logic of get cell, I`m tired, comeback later
             } else {
                 last_chosen_cell->cell_color = DARK;
                 last_chosen_cell->is_selected = 0;
                 last_chosen_cell = NULL;
             }
 
-            if (chosen_checker_cell->checker == NO_CHECKER) {
+            if (chosen_checker_cell->checker == NO_CHECKER && last_chosen_cell) {
                 move_cell = chosen_checker_cell;
-                chosen_checker_cell = last_chosen_cell;
-                last_chosen_cell = NULL;
+                // chosen_checker_cell = last_chosen_cell;
+                // last_chosen_cell = NULL;
             }
         }
 
-        int is_white_move = 1;
-
         if (move_cell) {
-            if (is_valid_move(chosen_checker_cell, move_cell)) {
-                printf("%f", (float) is_white_move);
-            } else if (is_valid_capture(chosen_checker_cell, move_cell)) {
+            if (is_valid_move(chosen_checker_cell, move_cell, is_white_move)) {
+                move_cell->checker = chosen_checker_cell->checker;
+
+                chosen_checker_cell->is_selected = 0;
+                chosen_checker_cell->checker = NO_CHECKER;
+                chosen_checker_cell->cell_color = DARK;
+            } else if (is_valid_capture(chosen_checker_cell, move_cell, is_white_move)) {
 
             }
+
+            is_white_move = !is_white_move;
         }
 
         ClearBackground(WHITE);
