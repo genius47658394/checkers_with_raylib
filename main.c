@@ -1,3 +1,4 @@
+#include <math.h>
 #include <stdio.h>
 #include "raylib.h"
 
@@ -105,10 +106,10 @@ void validate_rectangle(Rectangle* rect) {
 }
 
 // checking is chosen checker can go to move cell
-int is_valid_move(Cell* chosen_cell, Cell* move_cell, int is_white_move) {
+int is_valid_move(Cell* checker, Cell* move_cell, int is_white_move) {
     Rectangle left = {
-        .x = chosen_cell->rect.x - CELL_WIDTH,
-        .y = is_white_move ? chosen_cell->rect.y - CELL_WIDTH : chosen_cell->rect.y + CELL_WIDTH,
+        .x = checker->rect.x - CELL_WIDTH,
+        .y = is_white_move ? checker->rect.y - CELL_WIDTH : checker->rect.y + CELL_WIDTH,
         .width = CELL_WIDTH,
         .height = CELL_WIDTH
     };
@@ -116,21 +117,98 @@ int is_valid_move(Cell* chosen_cell, Cell* move_cell, int is_white_move) {
     validate_rectangle(&left);
 
     Rectangle right = {
-        .x = chosen_cell->rect.x + CELL_WIDTH,
-        .y = is_white_move ? chosen_cell->rect.y - CELL_WIDTH : chosen_cell->rect.y + CELL_WIDTH,
+        .x = checker->rect.x + CELL_WIDTH,
+        .y = is_white_move ? checker->rect.y - CELL_WIDTH : checker->rect.y + CELL_WIDTH,
+        .width = CELL_WIDTH,
+        .height = CELL_WIDTH
+    };
+
+    // TODO: можно переделать и находить не Rectangle, а просто разницу checker->rect.x и move_cell->rect.x, она будет равна CELL_WIDTH
+
+    validate_rectangle(&right);
+
+    return (is_rectangle_equal(left, move_cell->rect) ||
+        is_rectangle_equal(right, move_cell->rect)) && move_cell->checker == NO_CHECKER;
+}
+
+// checking is chosen checker can capture on this cell
+int is_valid_capture(Cell board[8][8], Cell* checker, Cell* move_cell, int is_white_move) {
+    Rectangle left = {
+        .x = checker->rect.x - 2 * CELL_WIDTH,
+        .y = is_white_move ? checker->rect.y - 2 * CELL_WIDTH : checker->rect.y + 2 * CELL_WIDTH,
+        .width = CELL_WIDTH,
+        .height = CELL_WIDTH
+    };
+
+    validate_rectangle(&left);
+
+    Rectangle right = {
+        .x = checker->rect.x + 2 * CELL_WIDTH,
+        .y = is_white_move ? checker->rect.y -  2 * CELL_WIDTH : checker->rect.y + 2 * CELL_WIDTH,
         .width = CELL_WIDTH,
         .height = CELL_WIDTH
     };
 
     validate_rectangle(&right);
 
-    return is_rectangle_equal(left, move_cell->rect) ||
-        is_rectangle_equal(right, move_cell->rect);
+    Cell* left_captured_checker = &board[(int) checker->rect.y / CELL_WIDTH + (is_white_move ? -1 : 1)]
+                                                        [(int) checker->rect.x / CELL_WIDTH - 1];
+
+    Cell* right_captured_checker = &board[(int) checker->rect.y / CELL_WIDTH + (is_white_move ? -1 : 1)]
+                                                        [(int) checker->rect.x / CELL_WIDTH + 1];
+
+    return ((is_rectangle_equal(left, move_cell->rect) && left_captured_checker->checker != NO_CHECKER) ||
+            (is_rectangle_equal(right, move_cell->rect) && right_captured_checker->checker != NO_CHECKER))
+            && move_cell->checker == NO_CHECKER;
 }
 
-// checking is chosen checker can capture on this cell
-int is_valid_capture(Cell* cell, Cell* move_cell, int is_white_move) {
-    return 0;
+// I think (O(n^2) = 64) is good
+void clear_green_from_the_board(Cell board[8][8]) {
+    for (size_t y = 0; y < 8; y++)
+        for (size_t x = 0; x < 8; x++)
+            if (board[y][x].cell_color == GREEN_)
+                board[y][x].cell_color = DARK;
+}
+
+Cell* get_captured_checker(Cell board[8][8], Cell* checker, Cell* move_cell, int is_white_move) {
+    // int y = (int) checker->rect.y / CELL_WIDTH + (is_white_move ? -1 : 1);
+    //
+    // int left_x = (int) checker->rect.x / CELL_WIDTH - 1;
+    // int right_x = (int) checker->rect.x / CELL_WIDTH + 1;
+    //
+    // int x = -1;
+    //
+    // if (y < 0 || y * CELL_WIDTH > screen_height) return NULL;
+    // if (left_x < 0) left_x = -1;
+    // if (right_x * CELL_WIDTH > screen_width) right_x = -1;
+    //
+    // x = (int) fmax(left_x, right_x);
+    //
+    // if (x == -1) return NULL;
+    //
+    // return &board[y][x];
+
+
+    int directive = 0;
+
+    if (checker->rect.x - move_cell->rect.x < 0) directive = 1; // directive is right;
+    else directive = -1; // directive is left;
+
+    int y = (int) checker->rect.y / CELL_WIDTH + (is_white_move ? -1 : 1);
+    int x = (int) checker->rect.x / CELL_WIDTH + directive;
+
+    Rectangle rect = {
+        .x = (float) x,
+        .y = (float) y,
+        .width = CELL_WIDTH,
+        .height = CELL_WIDTH
+    };
+
+    validate_rectangle(&rect);
+
+    if (rect.x == -1 || rect.y == -1) return NULL;
+
+    return &board[y][x];
 }
 
 int main(void) {
@@ -153,8 +231,7 @@ int main(void) {
 
     init_board(board);
 
-    Cell* chosen_checker_cell = NULL;
-    Cell* last_chosen_cell = NULL;
+    Cell* current_checker = NULL;
     Cell* move_cell = NULL;
     int is_white_move = 1;
 
@@ -170,48 +247,54 @@ int main(void) {
             int is_white_cell =
                 ((mouse_x % 2 == 0) && (mouse_y % 2 == 0)) || ((mouse_x % 2 != 0) && (mouse_y % 2 != 0));
 
-            chosen_checker_cell = &board[mouse_y][mouse_x];
+            Cell* cell = &board[mouse_y][mouse_x];
 
-            if (!is_white_cell && chosen_checker_cell->checker != NO_CHECKER) {
-                if (!last_chosen_cell) {
-                    chosen_checker_cell->cell_color = GREEN_;
-                    chosen_checker_cell->is_selected = 1;
-
-                    last_chosen_cell = chosen_checker_cell;
-                } else {
-                    last_chosen_cell->cell_color = DARK;
-                    last_chosen_cell->is_selected = 0;
-
-                    chosen_checker_cell->cell_color = GREEN_;
-                    chosen_checker_cell->is_selected = 1;
-
-                    last_chosen_cell = chosen_checker_cell;
-                } // some problem in stupid logic of get cell, I`m tired, comeback later
+            if (is_white_cell) {
+                clear_green_from_the_board(board);
+                current_checker = NULL;
+                move_cell = NULL;
             } else {
-                last_chosen_cell->cell_color = DARK;
-                last_chosen_cell->is_selected = 0;
-                last_chosen_cell = NULL;
-            }
-
-            if (chosen_checker_cell->checker == NO_CHECKER && last_chosen_cell) {
-                move_cell = chosen_checker_cell;
-                // chosen_checker_cell = last_chosen_cell;
-                // last_chosen_cell = NULL;
+                if (cell->checker == NO_CHECKER) {
+                    move_cell = cell;
+                } else {
+                    clear_green_from_the_board(board);
+                    current_checker = cell;
+                    current_checker->cell_color = GREEN_;
+                }
             }
         }
 
-        if (move_cell) {
-            if (is_valid_move(chosen_checker_cell, move_cell, is_white_move)) {
-                move_cell->checker = chosen_checker_cell->checker;
+        if (move_cell && current_checker) {
+            if (is_valid_move(current_checker, move_cell, is_white_move)) {
+                move_cell->checker = current_checker->checker;
 
-                chosen_checker_cell->is_selected = 0;
-                chosen_checker_cell->checker = NO_CHECKER;
-                chosen_checker_cell->cell_color = DARK;
-            } else if (is_valid_capture(chosen_checker_cell, move_cell, is_white_move)) {
+                current_checker->checker = NO_CHECKER;
+                current_checker->cell_color = DARK;
 
+                move_cell = NULL;
+                current_checker = NULL;
+                is_white_move = !is_white_move; // maybe in future replace with function "make_move"
+            } else if (is_valid_capture(board, current_checker, move_cell, is_white_move)) {
+                move_cell->checker = current_checker->checker;
+
+                Cell *captured_checker = get_captured_checker(board, current_checker, move_cell, is_white_move);
+
+                if (captured_checker) {
+                    captured_checker->checker = NO_CHECKER;
+
+                    current_checker->checker = NO_CHECKER;
+                    current_checker->cell_color = DARK;
+
+                    move_cell = NULL;
+                    current_checker = NULL;
+                    // is_white_move = !is_white_move; i don`t change move when is captured checker
+                    //  maybe in future replace with function "make_capture"
+                }
+                else {
+                    move_cell = NULL;
+                    current_checker = NULL;
+                }
             }
-
-            is_white_move = !is_white_move;
         }
 
         ClearBackground(WHITE);
