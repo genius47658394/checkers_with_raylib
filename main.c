@@ -1,9 +1,8 @@
-#include <math.h>
 #include <stdio.h>
 #include "raylib.h"
 
 #define create_texture_path(name) \
-    const char* path_to_##name = "C:/Users/kucer/CLionProjects/checkers_with_raylib/assets/" #name ".png"
+    const char* path_to_##name = "../assets/" #name ".png"
 
 create_texture_path(black_checker);
 create_texture_path(white_checker);
@@ -73,11 +72,11 @@ void draw_board(Cell board[8][8], Texture2D cell_textures[3], Texture2D checker_
             Texture2D* cell_texture = &cell_textures[cell.cell_color];
 
             DrawTexturePro(*cell_texture,
-                    (Rectangle) {0, 0, (float) cell_texture->width, (float) cell_texture->height},
-                    (Rectangle) {(float) x, (float) y, CELL_WIDTH, CELL_WIDTH},
-                        (Vector2) {0, 0},
-                        0.0f,
-                        WHITE);
+                (Rectangle) {0, 0, (float) cell_texture->width, (float) cell_texture->height},
+                (Rectangle) {(float) x, (float) y, CELL_WIDTH, CELL_WIDTH},
+                    (Vector2) {0, 0},
+                    0.0f,
+                    WHITE);
 
             if (cell.checker != NO_CHECKER) {
                 Texture2D* checker_texture = &checker_textures[cell.checker];
@@ -123,7 +122,9 @@ int is_valid_move(Cell* checker, Cell* move_cell, int is_white_move) {
         .height = CELL_WIDTH
     };
 
-    // TODO: можно переделать и находить не Rectangle, а просто разницу checker->rect.x и move_cell->rect.x, она будет равна CELL_WIDTH
+    // TODO: можно переделать и находить не Rectangle,
+    //     а просто разницу checker->rect.x и move_cell->rect.x,
+    //     она будет равна CELL_WIDTH
 
     validate_rectangle(&right);
 
@@ -171,24 +172,6 @@ void clear_green_from_the_board(Cell board[8][8]) {
 }
 
 Cell* get_captured_checker(Cell board[8][8], Cell* checker, Cell* move_cell, int is_white_move) {
-    // int y = (int) checker->rect.y / CELL_WIDTH + (is_white_move ? -1 : 1);
-    //
-    // int left_x = (int) checker->rect.x / CELL_WIDTH - 1;
-    // int right_x = (int) checker->rect.x / CELL_WIDTH + 1;
-    //
-    // int x = -1;
-    //
-    // if (y < 0 || y * CELL_WIDTH > screen_height) return NULL;
-    // if (left_x < 0) left_x = -1;
-    // if (right_x * CELL_WIDTH > screen_width) right_x = -1;
-    //
-    // x = (int) fmax(left_x, right_x);
-    //
-    // if (x == -1) return NULL;
-    //
-    // return &board[y][x];
-
-
     int directive = 0;
 
     if (checker->rect.x - move_cell->rect.x < 0) directive = 1; // directive is right;
